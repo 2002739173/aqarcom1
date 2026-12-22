@@ -467,24 +467,33 @@ paths:
       parameters:
         - $ref: '#/components/parameters/page'
         - $ref: '#/components/parameters/limit'
-        - { name: q, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: city, in: query, schema: { type: string } }
         - { name: district, in: query, schema: { type: string } }
-        - { name: propertyType, in: query, schema: { type: string } }
+        - name: propertyType
+          in: query
+          description: Single type or repeated query parameters (one per type).
+          style: form
+          explode: true
+          schema:
+            oneOf:
+              - { type: string, enum: [apartment, house, villa, land, shop, office, building, farm, warehouse] }
+              - { type: array, items: { type: string, enum: [apartment, house, villa, land, shop, office, building, farm, warehouse] } }
         - { name: purpose, in: query, schema: { type: string, enum: [sale, rent, investment] } }
-        - { name: currency, in: query, schema: { type: string } }
-        - { name: minPrice, in: query, schema: { type: number } }
-        - { name: maxPrice, in: query, schema: { type: number } }
-        - { name: minArea, in: query, schema: { type: number } }
-        - { name: maxArea, in: query, schema: { type: number } }
-        - { name: minRooms, in: query, schema: { type: integer } }
-        - { name: maxRooms, in: query, schema: { type: integer } }
+        - { name: currency, in: query, schema: { type: string, enum: [SYP, USD] } }
+        - { name: minPrice, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: number, minimum: 0 } }
+        - { name: minArea, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxArea, in: query, schema: { type: number, minimum: 0 } }
+        - { name: minRooms, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxRooms, in: query, schema: { type: integer, minimum: 0 } }
         - { name: sort, in: query, schema: { type: string, enum: [newest, price_asc, price_desc, nearest], default: newest } }
-        - { name: latitude, in: query, description: required for sort=nearest, schema: { type: number } }
-        - { name: longitude, in: query, schema: { type: number } }
-        - { name: radiusKm, in: query, schema: { type: number } }
+        - { name: latitude, in: query, description: Required for sort=nearest, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, description: Required for sort=nearest, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radiusKm, in: query, description: Applied only for sort=nearest, schema: { type: number, minimum: 0.1, maximum: 500 } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Property' } }, meta: { $ref: '#/components/schemas/PageMeta' } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
     post:
       tags: [Properties]
       summary: Publish a listing (property_owner) — location mandatory (FR-05, BR-04)
@@ -496,15 +505,16 @@ paths:
       security: [{}, { bearer: [] }]
       summary: Pins inside the visible map bounds (FR-07)
       parameters:
-        - { name: swLat, in: query, required: true, schema: { type: number } }
-        - { name: swLng, in: query, required: true, schema: { type: number } }
-        - { name: neLat, in: query, required: true, schema: { type: number } }
-        - { name: neLng, in: query, required: true, schema: { type: number } }
-        - { name: propertyType, in: query, schema: { type: string } }
+        - { name: swLat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: swLng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: neLat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: neLng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: propertyType, in: query, schema: { type: string, enum: [apartment, house, villa, land, shop, office, building, farm, warehouse] } }
         - { name: purpose, in: query, schema: { type: string } }
-        - { name: minPrice, in: query, schema: { type: number } }
-        - { name: maxPrice, in: query, schema: { type: number } }
-        - { name: limit, in: query, schema: { type: integer, maximum: 500 } }
+        - { name: minPrice, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: number, minimum: 0 } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 300 } }
       responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/MapPin' } } } } } } } }
   /properties/mine:
     get:
