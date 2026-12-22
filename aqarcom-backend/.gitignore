@@ -1,7 +1,24 @@
 node_modules/
 .env
-server/storage/
+.env.*
+!.env.example
+server/storage/*
+!server/storage/.gitkeep
 server/tests/.storage/
 scoring-service/.venv/
 __pycache__/
 *.pyc
+
+# Local database, downloaded binaries and runtime state
+local-mongo/data/
+local-mongo/bin/
+server/*-log.txt
+*.log
+server/state.json
+scoring-service/state.json
+
+# Private credentials and keys
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
