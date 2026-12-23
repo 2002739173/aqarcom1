@@ -357,13 +357,15 @@ components:
       type: object
       properties:
         id: { type: string }
+        user: { type: string, description: Recipient user ID }
         type:
           type: string
-          enum: [new_bid, bid_won, bid_lost, tender_closed_no_bids, shortlist_ready, tender_document_updated, tender_extended, tender_cancelled, verification_approved, verification_rejected, content_hidden, content_deleted, content_restored, account_locked]
+          enum: [new_bid, bid_won, bid_lost, tender_closed_no_bids, shortlist_ready, tender_document_updated, tender_extended, tender_cancelled, verification_approved, verification_rejected, content_hidden, content_deleted, content_restored, account_locked, account_approved, account_rejected, account_suspended, account_reactivated, role_changed]
         title: { type: string }
         body: { type: string }
         data: { type: object, example: { tenderId: 66f1c2a9e4b0a1b2c3d4e5f6 } }
-        readAt: { type: string, format: date-time, nullable: true }
+        readAt: { type: string, format: date-time, description: Omitted until the notification is read }
+        pushSent: { type: boolean, description: Whether push dispatch reported a successful send }
         createdAt: { type: string, format: date-time }
     ModerateRequest:
       type: object
@@ -746,19 +748,96 @@ paths:
   /notifications:
     get:
       tags: [Notifications]
-      summary: My notifications (meta.unread = unread count)
+      summary: My notifications
+      description: Returns notifications newest first. The unread count covers all notifications for the authenticated user, even when unreadOnly is false or pagination is used.
       parameters: [{ $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }, { name: unreadOnly, in: query, schema: { type: boolean } }]
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Notification' } } } } } } } }
+      responses:
+        '200':
+          description: Notifications and pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/PageMeta'
+                      - type: object
+                        required: [unread]
+                        properties:
+                          unread: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /notifications/unread-count:
-    get: { tags: [Notifications], summary: Badge count, responses: { '200': { description: OK } } }
+    get:
+      tags: [Notifications]
+      summary: Badge count
+      responses:
+        '200':
+          description: Current unread count for the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    required: [unread]
+                    properties:
+                      unread: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /notifications/read-all:
-    post: { tags: [Notifications], summary: Mark all as read, responses: { '200': { description: OK } } }
+    post:
+      tags: [Notifications]
+      summary: Mark all unread notifications as read
+      responses:
+        '200':
+          description: Number of notifications updated for the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    required: [updated]
+                    properties:
+                      updated: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /notifications/{id}/read:
     post:
       tags: [Notifications]
-      summary: Mark one as read
+      summary: Mark one notification as read
       parameters: [{ $ref: '#/components/parameters/id' }]
-      responses: { '200': { description: OK } }
+      responses:
+        '200':
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/Notification' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404':
+          description: NOTIFICATION_NOT_FOUND (notification missing or belongs to another user)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /admin/stats:
     get: { tags: [Admin], summary: Aggregate indicators only (FR-28), responses: { '200': { description: OK } } }
