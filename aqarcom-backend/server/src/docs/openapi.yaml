@@ -298,10 +298,18 @@ components:
       type: object
       required: [totalPrice, durationDays]
       properties:
-        totalPrice: { type: number, exclusiveMinimum: true, minimum: 0 }
-        durationDays: { type: integer, minimum: 1 }
-        notes: { type: string }
+        totalPrice: { type: number, minimum: 0.01, maximum: 10000000000000 }
+        durationDays: { type: integer, minimum: 1, maximum: 36500 }
+        notes: { type: string, maxLength: 3000 }
       example: { totalPrice: 80000, durationDays: 150, notes: 'يشمل المواد' }
+    BidPatch:
+      type: object
+      minProperties: 1
+      description: Supply at least one supported field; omitted fields remain unchanged.
+      properties:
+        totalPrice: { type: number, minimum: 0.01, maximum: 10000000000000 }
+        durationDays: { type: integer, minimum: 1, maximum: 36500 }
+        notes: { type: string, maxLength: 3000 }
     Shortlist:
       type: object
       properties:
@@ -694,15 +702,16 @@ paths:
     patch:
       tags: [Bids]
       summary: Modify my bid before closing
+      description: Saves previous price, duration and submission time in history and resets submittedAt to server time.
       parameters: [{ $ref: '#/components/parameters/id' }]
-      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/BidInput' } } } }
-      responses: { '200': { description: OK }, '409': { description: TENDER_CLOSED } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BidPatch' } } } }
+      responses: { '200': { description: OK }, '409': { description: 'TENDER_CLOSED / BID_WITHDRAWN' }, '404': { description: 'BID_NOT_FOUND / TENDER_NOT_FOUND' }, '403': { $ref: '#/components/responses/Error' }, '401': { $ref: '#/components/responses/Error' } }
   /bids/{id}/withdraw:
     post:
       tags: [Bids]
       summary: Withdraw before closing — record kept (FR-16, BR-15)
       parameters: [{ $ref: '#/components/parameters/id' }]
-      responses: { '200': { description: OK }, '409': { description: TENDER_CLOSED } }
+      responses: { '200': { description: OK }, '409': { description: 'TENDER_CLOSED / BID_WITHDRAWN' }, '404': { description: 'BID_NOT_FOUND / TENDER_NOT_FOUND' }, '403': { $ref: '#/components/responses/Error' }, '401': { $ref: '#/components/responses/Error' } }
 
   /uploads:
     post:
