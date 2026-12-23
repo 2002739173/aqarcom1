@@ -727,23 +727,84 @@ paths:
   /verification:
     post:
       tags: [Verification]
-      summary: Submit verification documents (contractor). Fields engineers_syndicate / commercial_register / other — PDF or image ≤ 10 MB, stored encrypted.
+      summary: Submit engineering verification documents (contractor)
+      description: |
+        Requires a contractor access token. Accounts awaiting account approval may also submit.
+        Include at least one engineers_syndicate or commercial_register file; other files alone are insufficient.
+        A maximum of five files may be uploaded in total, with up to two per field.
+        Accepted formats are PDF, JPEG, PNG and WebP. The server checks the declared MIME type and file contents.
+        The per-file size limit defaults to 10 MB and is configurable; use GET /meta to read verificationDocMaxMb.
+        Documents are stored encrypted. Successful submission creates a pending verification request; it does not activate the account.
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               type: object
+              anyOf:
+                - required: [engineers_syndicate]
+                - required: [commercial_register]
               properties:
-                engineers_syndicate: { type: string, format: binary }
-                commercial_register: { type: string, format: binary }
-                other: { type: string, format: binary }
-                notes: { type: string }
-      responses: { '201': { description: OK }, '409': { description: 'VERIFICATION_PENDING / ALREADY_VERIFIED' } }
+                engineers_syndicate:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items: { type: string, format: binary }
+                commercial_register:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items: { type: string, format: binary }
+                other:
+                  type: array
+                  maxItems: 2
+                  items: { type: string, format: binary }
+                notes: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Verification request created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data: { $ref: '#/components/schemas/VerificationRequest' }
+        '400': { description: 'NO_FILES, MAIN_DOC_REQUIRED or TOO_MANY_FILES' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'VERIFICATION_PENDING / ALREADY_VERIFIED' }
+        '413': { description: FILE_TOO_LARGE }
+        '415': { description: UNSUPPORTED_FILE_TYPE }
   /verification/me:
     get:
       tags: [Verification]
       summary: My verification status and latest request
-      responses: { '200': { description: OK } }
+      description: Returns the contractor verification status separately from the account approval status. The latest request is null before the first submission.
+      responses:
+        '200':
+          description: Current verification status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    required: [verificationStatus, latestRequest]
+                    properties:
+                      verificationStatus: { type: string, enum: [none, pending, verified, rejected] }
+                      latestRequest:
+                        oneOf:
+                          - $ref: '#/components/schemas/VerificationRequest'
+                          - type: object
+                            nullable: true
+                            enum: [null]
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
 
   /notifications:
     get:
