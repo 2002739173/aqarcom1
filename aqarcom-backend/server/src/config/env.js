@@ -86,6 +86,13 @@ const env = {
   // Firebase Cloud Messaging — optional; without it notifications stay in-app (SRS 2-1)
   fcmServiceAccountPath: process.env.FCM_SERVICE_ACCOUNT_PATH || '',
 
+  // FR-29 — featured listings paid through Stripe (disabled while STRIPE_SECRET_KEY is empty)
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+    currency: (process.env.STRIPE_CURRENCY || 'usd').toLowerCase(),
+  },
+
   corsOrigins: (process.env.CORS_ORIGINS || '*').split(',').map((s) => s.trim()),
   // NFR-03: reject non-HTTPS in production (behind a TLS-terminating proxy)
   enforceHttps: process.env.ENFORCE_HTTPS === 'true',
