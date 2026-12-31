@@ -60,6 +60,8 @@ const propertySchema = new mongoose.Schema(
     deletedAt: Date,
     deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     viewsCount: { type: Number, default: 0 },
+    // FR-29 — set only by a verified Stripe payment; cleared by the scheduler when it expires
+    featuredUntil: { type: Date },
   },
   { timestamps: true }
 );
@@ -67,6 +69,7 @@ const propertySchema = new mongoose.Schema(
 propertySchema.index({ location: '2dsphere' });
 propertySchema.index({ status: 1, city: 1, propertyType: 1, purpose: 1, price: 1 });
 propertySchema.index({ status: 1, createdAt: -1 });
+propertySchema.index({ status: 1, featuredUntil: -1, createdAt: -1 });
 propertySchema.index({ area: 1 });
 propertySchema.index({ rooms: 1 });
 propertySchema.plugin(toJSONPlugin);

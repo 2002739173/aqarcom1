@@ -11,6 +11,9 @@ const ROLES = Object.freeze({
 /** Roles a visitor may pick when registering (FR-01). */
 const REGISTRABLE_ROLES = [ROLES.USER, ROLES.PROPERTY_OWNER, ROLES.PROJECT_OWNER, ROLES.CONTRACTOR];
 
+/** Roles that may publish both property listings and tenders (admin aside). */
+const PUBLISHER_ROLES = [ROLES.PROPERTY_OWNER, ROLES.PROJECT_OWNER];
+
 /** Roles allowed into the B2B tenders section (NFR-04 — hidden from individual users). */
 const B2B_ROLES = [ROLES.PROJECT_OWNER, ROLES.CONTRACTOR, ROLES.ADMIN];
 
@@ -73,7 +76,70 @@ const NOTIFICATION_TYPES = Object.freeze({
   ACCOUNT_SUSPENDED: 'account_suspended',
   ACCOUNT_REACTIVATED: 'account_reactivated',
   ROLE_CHANGED: 'role_changed',
+  PAYMENT_SUCCEEDED: 'payment_succeeded', // FR-29
+  PAYMENT_FAILED: 'payment_failed', // FR-29
+  SERVICE_REQUEST_RECEIVED: 'service_request_received',
+  SERVICE_COMPLETED: 'service_completed',
+  SERVICE_REJECTED: 'service_rejected',
+  SERVICE_UPDATED: 'service_updated',
 });
+
+/** FR-29 — payment lifecycle mirrored from the Stripe PaymentIntent. */
+const PAYMENT_STATUS = Object.freeze({
+  PENDING: 'pending',
+  PAID: 'paid',
+  FAILED: 'failed',
+  CANCELED: 'canceled',
+});
+
+/** FR-29 — featured-listing plans. Prices are decided here on the server, never by the app. */
+const FEATURE_PLANS = Object.freeze([
+  { id: 'week', days: 7, amount: 5, label: 'تمييز لمدة أسبوع' },
+  { id: 'half_month', days: 15, amount: 9, label: 'تمييز لمدة 15 يوماً' },
+  { id: 'month', days: 30, amount: 15, label: 'تمييز لمدة شهر' },
+]);
+
+/** Paid real-estate services: registry extract, market value estimate and property tax. */
+const SERVICE_TYPES = Object.freeze({
+  REGISTRY_EXTRACT: 'registry_extract',
+  MARKET_VALUE: 'market_value',
+  PROPERTY_TAX: 'property_tax',
+});
+
+const SERVICE_STATUS = Object.freeze({
+  PENDING_PAYMENT: 'pending_payment',
+  PROCESSING: 'processing',
+  COMPLETED: 'completed',
+  REJECTED: 'rejected',
+  CANCELED: 'canceled',
+});
+
+/** Who may order each service. */
+const SERVICE_ROLES = Object.freeze({
+  registry_extract: [ROLES.USER, ROLES.PROPERTY_OWNER, ROLES.PROJECT_OWNER, ROLES.CONTRACTOR, ROLES.ADMIN],
+  market_value: [ROLES.USER, ROLES.PROPERTY_OWNER, ROLES.PROJECT_OWNER, ROLES.CONTRACTOR, ROLES.ADMIN],
+  property_tax: [ROLES.USER, ROLES.PROPERTY_OWNER],
+});
+
+/** Starting values; the admin changes them from the dashboard. */
+const DEFAULT_SERVICE_SETTINGS = Object.freeze({ registryExtractFee: 5, marketValueFee: 10, taxRatePercent: 1 });
+
+/** Estimated price per square metre (USD) by real-estate zone; the admin edits them. */
+const DEFAULT_ZONES = Object.freeze([
+  { code: '101', name: 'المالكي', city: 'دمشق', pricePerSqm: 2500 },
+  { code: '102', name: 'أبو رمانة', city: 'دمشق', pricePerSqm: 2200 },
+  { code: '103', name: 'المزة', city: 'دمشق', pricePerSqm: 1400 },
+  { code: '104', name: 'كفرسوسة', city: 'دمشق', pricePerSqm: 1200 },
+  { code: '105', name: 'باب توما', city: 'دمشق', pricePerSqm: 900 },
+  { code: '201', name: 'الشهباء', city: 'حلب', pricePerSqm: 700 },
+  { code: '202', name: 'الموكامبو', city: 'حلب', pricePerSqm: 650 },
+  { code: '203', name: 'العزيزية', city: 'حلب', pricePerSqm: 600 },
+  { code: '301', name: 'الإنشاءات', city: 'حمص', pricePerSqm: 500 },
+  { code: '302', name: 'الوعر', city: 'حمص', pricePerSqm: 400 },
+  { code: '401', name: 'الزراعة', city: 'اللاذقية', pricePerSqm: 800 },
+  { code: '402', name: 'مشروع الصليبة', city: 'اللاذقية', pricePerSqm: 450 },
+  { code: '501', name: 'مركز المدينة', city: 'طرطوس', pricePerSqm: 600 },
+]);
 
 const ALLOWED_DOC_MIME = {
   'application/pdf': 'pdf',
@@ -85,6 +151,7 @@ const ALLOWED_IMAGE_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/web
 module.exports = {
   ROLES,
   REGISTRABLE_ROLES,
+  PUBLISHER_ROLES,
   B2B_ROLES,
   VERIFICATION_STATUS,
   ACCOUNT_STATUS,
@@ -95,6 +162,13 @@ module.exports = {
   TENDER_STATUS,
   EVALUATION_ENGINE,
   NOTIFICATION_TYPES,
+  PAYMENT_STATUS,
+  FEATURE_PLANS,
+  SERVICE_TYPES,
+  SERVICE_STATUS,
+  SERVICE_ROLES,
+  DEFAULT_SERVICE_SETTINGS,
+  DEFAULT_ZONES,
   ALLOWED_DOC_MIME,
   ALLOWED_IMAGE_MIME,
 };
