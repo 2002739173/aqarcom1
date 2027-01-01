@@ -16,6 +16,7 @@ if (KEY.length !== 32) throw new Error('FILE_ENCRYPTION_KEY must be 64 hex chars
 const SUBDIRS = {
   tenderDocs: 'tender-documents',
   verification: 'verification',
+  serviceDocs: 'service-documents',
   propertyImages: 'property-images',
   chunks: 'chunks',
 };
