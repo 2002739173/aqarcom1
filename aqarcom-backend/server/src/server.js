@@ -9,6 +9,7 @@ const logger = require('./utils/logger');
   try {
     await fileStore.ensureDirs();
     await connectDB();
+    await require('./services/realEstate.service').ensureDefaultZones().catch((e) => logger.error('zones seed failed', e));
     const server = app.listen(env.port, () => {
       logger.info(`AqarCom API listening on :${env.port}  —  docs: ${env.publicBaseUrl}/api-docs`);
     });

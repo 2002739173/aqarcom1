@@ -37,6 +37,11 @@ const verificationUpload = make({
   allowed: { 'application/pdf': 'pdf', ...ALLOWED_IMAGE_MIME },
   maxFiles: 5,
 });
+const serviceDocUpload = make({
+  maxMb: env.verificationDocMaxMb,
+  allowed: { 'application/pdf': 'pdf', ...ALLOWED_IMAGE_MIME },
+  maxFiles: 1,
+});
 const chunkUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.chunkSizeMaxMb * MB, files: 1 } });
 
 /** Translate multer errors into our ApiError format (TC-11: clear message with the limit & formats). */
@@ -72,5 +77,6 @@ module.exports = {
     ]),
     { maxMb: env.verificationDocMaxMb, formats: 'PDF, JPG, PNG' }
   ),
+  serviceDocument: wrap(serviceDocUpload.single('file'), { maxMb: env.verificationDocMaxMb, formats: 'PDF, JPG, PNG' }),
   chunk: wrap(chunkUpload.single('chunk'), { maxMb: env.chunkSizeMaxMb, formats: 'binary chunk' }),
 };

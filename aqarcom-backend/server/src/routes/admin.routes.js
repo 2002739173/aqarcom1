@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const c = require('../controllers/admin.controller');
+const re = require('../controllers/realEstate.controller');
+const upload = require('../middleware/upload');
 const validate = require('../middleware/validate');
 const { authenticate, authorize } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
@@ -27,5 +29,18 @@ router.get('/verifications', validate(v.admin.verifications, 'query'), c.verific
 router.get('/verifications/:id', c.verification);
 router.get('/verifications/:id/documents/:docId', c.verificationDocument);
 router.post('/verifications/:id/decision', validate(v.admin.verificationDecision), c.decideVerification);
+
+router.get('/service-settings', re.adminSettings);
+router.patch('/service-settings', validate(v.services.settings), re.adminUpdateSettings);
+router.get('/zones', validate(v.services.zoneList, 'query'), re.adminZones);
+router.post('/zones', validate(v.services.zoneCreate), re.adminCreateZone);
+router.patch('/zones/:id', validate(v.services.zoneUpdate), re.adminUpdateZone);
+router.delete('/zones/:id', re.adminDeleteZone);
+router.get('/service-requests', validate(v.services.adminList, 'query'), re.adminRequests);
+router.get('/service-requests/:id', re.adminRequest);
+router.get('/service-requests/:id/document', re.document);
+router.post('/service-requests/:id/document', upload.serviceDocument, validate(v.services.documentMeta), re.adminUpload);
+router.post('/service-requests/:id/reject', validate(v.services.reject), re.adminReject);
+router.patch('/service-requests/:id/market-value', validate(v.services.marketValue), re.adminMarketValue);
 
 module.exports = router;
